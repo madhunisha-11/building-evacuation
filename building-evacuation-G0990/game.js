@@ -260,6 +260,7 @@
   let levelData = null;
   let evacuatedIds = new Set();
   let hazardEncounters = 0;
+  let routeWarningTimer = 0;
 
   // Input Handling
   window.addEventListener("keydown", (e) => {
@@ -332,6 +333,7 @@
     });
     evacuatedIds = new Set();
     hazardEncounters = 0;
+    routeWarningTimer = 0;
     timeRemaining = levelData.timeLimit;
     player = {
       x: levelData.playerStart.x,
@@ -489,6 +491,7 @@
 
     if (player.invulnTimer > 0) player.invulnTimer -= dt;
     if (shakeTimer > 0) shakeTimer -= dt;
+    if (routeWarningTimer > 0) routeWarningTimer -= dt;
 
     // Expand hazards gradually across connected areas
     for (const h of levelData.hazards) {
@@ -588,6 +591,7 @@
             } else if (h.type === "fire" && hDist < h.r + civ.r * 0.7) {
               hitFire = true;
               hazardEncounters += 1;
+              routeWarningTimer = 3.0;
               // Push civilian safely away from fire and halt unsafe route
               const nx = (civ.x - h.x) / (hDist || 1);
               const ny = (civ.y - h.y) / (hDist || 1);
@@ -733,6 +737,31 @@
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(rx, ry, rw, rh);
+    }
+
+    // Dynamic Route Warning Banner
+    if (routeWarningTimer > 0 && gameState === "PLAYING") {
+      ctx.save();
+      ctx.fillStyle = "rgba(127, 29, 29, 0.9)";
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 2;
+      const boxW = 680;
+      const boxH = 32;
+      const boxX = (WIDTH - boxW) / 2;
+      const boxY = 66;
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+      ctx.fillStyle = "#fecaca";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        "WARNING: Route unsafe due to spreading fire! Select civilians & Right-click an open corridor.",
+        WIDTH / 2,
+        boxY + boxH / 2
+      );
+      ctx.restore();
     }
 
     // Level 1 Structured Tutorial Prompt
@@ -949,6 +978,31 @@
       ctx.strokeRect(rx, ry, rw, rh);
     }
 
+    // Dynamic Route Warning Banner
+    if (routeWarningTimer > 0 && gameState === "PLAYING") {
+      ctx.save();
+      ctx.fillStyle = "rgba(127, 29, 29, 0.9)";
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 2;
+      const boxW = 680;
+      const boxH = 32;
+      const boxX = (WIDTH - boxW) / 2;
+      const boxY = 66;
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+      ctx.fillStyle = "#fecaca";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        "WARNING: Route unsafe due to spreading fire! Select civilians & Right-click an open corridor.",
+        WIDTH / 2,
+        boxY + boxH / 2
+      );
+      ctx.restore();
+    }
+
     // Level 1 Structured Tutorial Prompt
     if (levelData.id === 1 && gameState === "PLAYING") {
       const savedCount = civilians.filter((c) => c.state === "SAVED").length;
@@ -1070,6 +1124,31 @@
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(rx, ry, rw, rh);
+    }
+
+    // Dynamic Route Warning Banner
+    if (routeWarningTimer > 0 && gameState === "PLAYING") {
+      ctx.save();
+      ctx.fillStyle = "rgba(127, 29, 29, 0.9)";
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 2;
+      const boxW = 680;
+      const boxH = 32;
+      const boxX = (WIDTH - boxW) / 2;
+      const boxY = 66;
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+      ctx.fillStyle = "#fecaca";
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        "WARNING: Route unsafe due to spreading fire! Select civilians & Right-click an open corridor.",
+        WIDTH / 2,
+        boxY + boxH / 2
+      );
+      ctx.restore();
     }
 
     // Level 1 Structured Tutorial Prompt
