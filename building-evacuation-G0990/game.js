@@ -167,6 +167,7 @@
   let gameState = "START"; // START | PLAYING | LEVEL_COMPLETE | WIN | LOSE
   let currentLevelIndex = 0;
   let score = 0;
+  let levelStartScore = 0;
   let totalSavedAllLevels = 0;
   let timeRemaining = 60;
   let lastTimestamp = 0;
@@ -284,6 +285,7 @@
 
   function startMission(levelIdx = 0) {
     score = 0;
+    levelStartScore = 0;
     totalSavedAllLevels = 0;
     currentLevelIndex = levelIdx;
     mainMenu.classList.add("hidden");
@@ -309,6 +311,7 @@
   btnPrimary.addEventListener("click", () => {
     if (gameState === "LEVEL_COMPLETE") {
       currentLevelIndex += 1;
+      levelStartScore = score;
       loadLevel(currentLevelIndex);
     } else if (gameState === "WIN") {
       startMission(0);
@@ -323,6 +326,7 @@
 
   function loadLevel(index) {
     levelData = LEVELS[index];
+    score = levelStartScore;
     levelData.exits.forEach((ex, i) => {
       ex.evacuatedCount = 0;
       ex.status = index === 1 && i === 1 ? "BLOCKED" : "AVAILABLE";
