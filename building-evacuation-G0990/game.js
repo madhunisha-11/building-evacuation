@@ -9,6 +9,7 @@
   const hud = document.getElementById("hud");
   const hudLevel = document.getElementById("hud-level");
   const hudRescued = document.getElementById("hud-rescued");
+  const hudRemaining = document.getElementById("hud-remaining");
   const hudHealthBar = document.getElementById("hud-health-bar");
   const hudTimer = document.getElementById("hud-timer");
   const hudScore = document.getElementById("hud-score");
@@ -374,8 +375,10 @@
 
   function updateHUD() {
     const savedCount = civilians.filter((c) => c.state === "SAVED").length;
+    const remainingCount = civilians.length - savedCount;
     hudLevel.textContent = `LVL ${levelData.id} / ${LEVELS.length}`;
     hudRescued.textContent = `${savedCount} / ${civilians.length}`;
+    hudRemaining.textContent = `${remainingCount}`;
     hudScore.textContent = score.toLocaleString();
 
     hudTimer.textContent = formatTime(timeRemaining);
@@ -527,6 +530,7 @@
           player.invulnTimer = 0.85;
           shakeTimer = 0.22;
           hazardEncounters += 1;
+          score = Math.max(0, score - 25);
           if (player.health <= 0) {
             player.health = 0;
             gameState = "LOSE";
@@ -591,6 +595,7 @@
             } else if (h.type === "fire" && hDist < h.r + civ.r * 0.7) {
               hitFire = true;
               hazardEncounters += 1;
+          score = Math.max(0, score - 25);
               routeWarningTimer = 3.0;
               // Push civilian safely away from fire and halt unsafe route
               const nx = (civ.x - h.x) / (hDist || 1);
