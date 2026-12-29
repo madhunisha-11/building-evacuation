@@ -13,6 +13,7 @@
   const hudHealthBar = document.getElementById("hud-health-bar");
   const hudTimer = document.getElementById("hud-timer");
   const hudScore = document.getElementById("hud-score");
+  const btnMute = document.getElementById("btn-mute");
   const btnRestart = document.getElementById("btn-restart");
 
   const mainMenu = document.getElementById("main-menu");
@@ -265,6 +266,57 @@
   let hazardEncounters = 0;
   let routeWarningTimer = 0;
   let floatingTexts = [];
+  let isMuted = false;
+  let audioCtx = null;
+
+  function playSound(type) {
+    if (isMuted) return;
+    try {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const playTone = (freq, startOffset, dur, wave = "sine", vol = 0.08) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(vol, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + dur);
+      };
+
+      if (type === "rescue") {
+        playTone(523.25, 0, 0.12, "sine", 0.09);
+        playTone(783.99, 0.08, 0.18, "sine", 0.09);
+      } else if (type === "select") {
+        playTone(440, 0, 0.06, "triangle", 0.05);
+      } else if (type === "hazard") {
+        playTone(155, 0, 0.22, "sawtooth", 0.08);
+      } else if (type === "win") {
+        playTone(523.25, 0, 0.14, "sine", 0.09);
+        playTone(659.25, 0.12, 0.14, "sine", 0.09);
+        playTone(783.99, 0.24, 0.28, "sine", 0.1);
+      } else if (type === "lose") {
+        playTone(300, 0, 0.18, "sawtooth", 0.08);
+        playTone(180, 0.16, 0.3, "sawtooth", 0.08);
+      }
+    } catch (_) {
+      // Ignore audio errors if blocked by browser policy
+    }
+  }
+
+  btnMute.addEventListener("click", () => {
+    isMuted = !isMuted;
+    btnMute.textContent = isMuted ? "🔇 Muted" : "🔊 Sound";
+  });
 
   // Input Handling
   window.addEventListener("keydown", (e) => {
@@ -451,6 +503,7 @@
     civ.waypoints = [];
     exit.evacuatedCount += 1;
     score += 200;
+    playSound("rescue");
     floatingTexts.push({
       x: exit.x + exit.w / 2,
       y: exit.y + exit.h / 2 - 12,
@@ -552,6 +605,7 @@
           shakeTimer = 0.22;
           hazardEncounters += 1;
           score = Math.max(0, score - 25);
+          playSound("hazard");
           if (player.health <= 0) {
             player.health = 0;
             gameState = "LOSE";
@@ -617,6 +671,7 @@
               hitFire = true;
               hazardEncounters += 1;
           score = Math.max(0, score - 25);
+          playSound("hazard");
               routeWarningTimer = 3.0;
               // Push civilian safely away from fire and halt unsafe route
               const nx = (civ.x - h.x) / (hDist || 1);
@@ -707,10 +762,12 @@
 
       if (currentLevelIndex < LEVELS.length - 1) {
         gameState = "LEVEL_COMPLETE";
+        playSound("win");
         updateHUD();
         showOverlay("LEVEL_COMPLETE");
       } else {
         gameState = "WIN";
+        playSound("win");
         updateHUD();
         showOverlay("WIN");
       }
