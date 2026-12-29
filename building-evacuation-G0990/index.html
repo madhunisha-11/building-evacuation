@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Building Evacuation (G0990)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="canvas-stage">
+      <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+      <!-- Top HUD -->
+      <header id="hud" class="hud hidden">
+        <div class="hud-group">
+          <div class="hud-badge level-badge">
+            <span class="hud-label">SECTOR</span>
+            <span id="hud-level" class="hud-value">LVL 1 / 2</span>
+          </div>
+          <div class="hud-badge">
+            <span class="hud-label">EVACUATED</span>
+            <span id="hud-rescued" class="hud-value">0 / 0</span>
+          </div>
+          <div class="hud-badge health-badge">
+            <span class="hud-label">SUIT INTEGRITY</span>
+            <div class="health-bar-track">
+              <div id="hud-health-bar" class="health-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group hud-center">
+          <div class="hud-badge timer-badge">
+            <span class="hud-label">TIME REMAINING</span>
+            <span id="hud-timer" class="hud-value timer-value">01:00</span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div class="hud-badge">
+            <span class="hud-label">SCORE</span>
+            <span id="hud-score" class="hud-value">0</span>
+          </div>
+          <button id="btn-restart" class="btn btn-hud" title="Restart Level (R)">
+            ↻ Restart
+          </button>
+        </div>
+      </header>
+
+      <!-- Start / Level Complete / Win / Lose Overlay -->
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <div id="overlay-tag" class="overlay-tag">EMERGENCY RESPONSE UNIT // G0990</div>
+          <h1 id="overlay-title" class="overlay-title">BUILDING EVACUATION</h1>
+          <p id="overlay-subtitle" class="overlay-subtitle">
+            Navigate the smoke-filled floors, locate trapped civilians, and escort them safely to the green <strong>EXIT</strong> zones before time runs out.
+          </p>
+
+          <div id="overlay-stats" class="overlay-stats hidden">
+            <div class="stat-item">
+              <span class="stat-label">FINAL SCORE</span>
+              <span id="stat-score" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">CIVILIANS SAVED</span>
+              <span id="stat-rescued" class="stat-value">0</span>
+            </div>
+          </div>
+
+          <div id="controls-hint" class="controls-hint">
+            <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</span>
+            <span><kbd>Shift</kbd> Sprint</span>
+            <span><kbd>R</kbd> Restart</span>
+          </div>
+
+          <div class="overlay-actions">
+            <button id="btn-primary" class="btn btn-primary">START MISSION</button>
+            <button id="btn-secondary" class="btn btn-secondary hidden">RESTART GAME</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

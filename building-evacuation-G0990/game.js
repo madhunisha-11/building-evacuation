@@ -1,0 +1,560 @@
+(() => {
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const WIDTH = 1280;
+  const HEIGHT = 720;
+
+  // DOM Elements
+  const hud = document.getElementById("hud");
+  const hudLevel = document.getElementById("hud-level");
+  const hudRescued = document.getElementById("hud-rescued");
+  const hudHealthBar = document.getElementById("hud-health-bar");
+  const hudTimer = document.getElementById("hud-timer");
+  const hudScore = document.getElementById("hud-score");
+  const btnRestart = document.getElementById("btn-restart");
+
+  const overlay = document.getElementById("overlay");
+  const overlayTag = document.getElementById("overlay-tag");
+  const overlayTitle = document.getElementById("overlay-title");
+  const overlaySubtitle = document.getElementById("overlay-subtitle");
+  const overlayStats = document.getElementById("overlay-stats");
+  const statScore = document.getElementById("stat-score");
+  const statRescued = document.getElementById("stat-rescued");
+  const controlsHint = document.getElementById("controls-hint");
+  const btnPrimary = document.getElementById("btn-primary");
+  const btnSecondary = document.getElementById("btn-secondary");
+
+  // Game Constants
+  const PLAYER_RADIUS = 16;
+  const CIVILIAN_RADIUS = 12;
+  const BASE_SPEED = 240;
+  const SPRINT_SPEED = 340;
+  const SMOKE_SLOW_FACTOR = 0.62;
+
+  // Exactly 2 Playable Levels
+  const LEVELS = [
+    {
+      id: 1,
+      name: "Floor 3 — Office Wing",
+      timeLimit: 60,
+      playerStart: { x: 110, y: 610 },
+      exits: [{ x: 40, y: 555, w: 70, h: 115 }],
+      walls: [
+        // Outer perimeter
+        { x: 0, y: 0, w: 1280, h: 24 },
+        { x: 0, y: 696, w: 1280, h: 24 },
+        { x: 0, y: 0, w: 24, h: 720 },
+        { x: 1256, y: 0, w: 24, h: 720 },
+
+        // Office partitions
+        { x: 260, y: 24, w: 24, h: 250 },
+        { x: 260, y: 380, w: 24, h: 180 },
+        { x: 520, y: 160, w: 24, h: 360 },
+        { x: 520, y: 160, w: 250, h: 24 },
+        { x: 890, y: 24, w: 24, h: 300 },
+        { x: 760, y: 440, w: 320, h: 24 },
+        { x: 1056, y: 260, w: 24, h: 204 },
+      ],
+      hazards: [
+        { type: "fire", x: 390, y: 290, r: 34 },
+        { type: "fire", x: 700, y: 575, r: 36 },
+        { type: "smoke", x: 640, y: 310, r: 78 },
+        { type: "smoke", x: 1030, y: 150, r: 72 },
+      ],
+      civilians: [
+        { x: 140, y: 120 },
+        { x: 400, y: 110 },
+        { x: 660, y: 260 },
+        { x: 1140, y: 110 },
+        { x: 1140, y: 590 },
+      ],
+    },
+    {
+      id: 2,
+      name: "Floor 7 — Server & Lab Wing",
+      timeLimit: 75,
+      playerStart: { x: 100, y: 110 },
+      exits: [
+        { x: 36, y: 46, w: 68, h: 110 },
+        { x: 1176, y: 560, w: 68, h: 110 },
+      ],
+      walls: [
+        // Outer perimeter
+        { x: 0, y: 0, w: 1280, h: 24 },
+        { x: 0, y: 696, w: 1280, h: 24 },
+        { x: 0, y: 0, w: 24, h: 720 },
+        { x: 1256, y: 0, w: 24, h: 720 },
+
+        // Lab & Server racks
+        { x: 240, y: 24, w: 24, h: 220 },
+        { x: 240, y: 340, w: 24, h: 240 },
+        { x: 240, y: 556, w: 240, h: 24 },
+
+        { x: 460, y: 140, w: 24, h: 280 },
+        { x: 460, y: 140, w: 260, h: 24 },
+
+        { x: 700, y: 280, w: 24, h: 290 },
+        { x: 700, y: 420, w: 260, h: 24 },
+
+        { x: 960, y: 24, w: 24, h: 260 },
+        { x: 960, y: 420, w: 24, h: 160 },
+      ],
+      hazards: [
+        { type: "fire", x: 355, y: 260, r: 34 },
+        { type: "fire", x: 585, y: 470, r: 38 },
+        { type: "fire", x: 840, y: 185, r: 36 },
+        { type: "fire", x: 1090, y: 340, r: 34 },
+        { type: "smoke", x: 360, y: 450, r: 80 },
+        { type: "smoke", x: 830, y: 560, r: 85 },
+        { type: "smoke", x: 590, y: 260, r: 72 },
+      ],
+      civilians: [
+        { x: 130, y: 610 },
+        { x: 360, y: 95 },
+        { x: 590, y: 225 },
+        { x: 585, y: 625 },
+        { x: 835, y: 95 },
+        { x: 1140, y: 110 },
+        { x: 1120, y: 480 },
+      ],
+    },
+  ];
+
+  // State
+  let gameState = "START"; // START | PLAYING | LEVEL_COMPLETE | WIN | LOSE
+  let currentLevelIndex = 0;
+  let score = 0;
+  let totalSavedAllLevels = 0;
+  let timeRemaining = 60;
+  let lastTimestamp = 0;
+  let shakeTimer = 0;
+  let animTime = 0;
+
+  const keys = {};
+
+  let player = null;
+  let civilians = [];
+  let levelData = null;
+
+  // Input Handling
+  window.addEventListener("keydown", (e) => {
+    keys[e.key.toLowerCase()] = true;
+    if (e.key.toLowerCase() === "r" && gameState === "PLAYING") {
+      loadLevel(currentLevelIndex);
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    keys[e.key.toLowerCase()] = false;
+  });
+
+  btnRestart.addEventListener("click", () => {
+    if (gameState === "PLAYING") {
+      loadLevel(currentLevelIndex);
+    }
+  });
+
+  btnPrimary.addEventListener("click", () => {
+    if (gameState === "START") {
+      score = 0;
+      totalSavedAllLevels = 0;
+      currentLevelIndex = 0;
+      loadLevel(0);
+    } else if (gameState === "LEVEL_COMPLETE") {
+      currentLevelIndex += 1;
+      loadLevel(currentLevelIndex);
+    } else if (gameState === "WIN" || gameState === "LOSE") {
+      score = 0;
+      totalSavedAllLevels = 0;
+      currentLevelIndex = 0;
+      loadLevel(0);
+    }
+  });
+
+  btnSecondary.addEventListener("click", () => {
+    score = 0;
+    totalSavedAllLevels = 0;
+    currentLevelIndex = 0;
+    loadLevel(0);
+  });
+
+  function loadLevel(index) {
+    levelData = LEVELS[index];
+    timeRemaining = levelData.timeLimit;
+    player = {
+      x: levelData.playerStart.x,
+      y: levelData.playerStart.y,
+      r: PLAYER_RADIUS,
+      health: 100,
+      invulnTimer: 0,
+      following: [],
+    };
+    civilians = levelData.civilians.map((c, idx) => ({
+      id: idx,
+      x: c.x,
+      y: c.y,
+      r: CIVILIAN_RADIUS,
+      state: "WAITING", // WAITING | FOLLOWING | SAVED
+    }));
+
+    gameState = "PLAYING";
+    overlay.classList.add("hidden");
+    hud.classList.remove("hidden");
+    updateHUD();
+  }
+
+  function formatTime(seconds) {
+    const s = Math.max(0, Math.ceil(seconds));
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+
+  function updateHUD() {
+    const savedCount = civilians.filter((c) => c.state === "SAVED").length;
+    hudLevel.textContent = `LVL ${levelData.id} / ${LEVELS.length}`;
+    hudRescued.textContent = `${savedCount} / ${civilians.length}`;
+    hudScore.textContent = score.toLocaleString();
+
+    hudTimer.textContent = formatTime(timeRemaining);
+    if (timeRemaining <= 12) {
+      hudTimer.classList.add("danger");
+    } else {
+      hudTimer.classList.remove("danger");
+    }
+
+    const hp = Math.max(0, Math.round(player.health));
+    hudHealthBar.style.width = `${hp}%`;
+    if (hp > 55) {
+      hudHealthBar.style.background = "linear-gradient(90deg, #22c55e, #4ade80)";
+    } else if (hp > 25) {
+      hudHealthBar.style.background = "linear-gradient(90deg, #f59e0b, #fbbf24)";
+    } else {
+      hudHealthBar.style.background = "linear-gradient(90deg, #ef4444, #f87171)";
+    }
+  }
+
+  function showOverlay(mode, reasonText = "") {
+    overlay.classList.remove("hidden");
+    overlayStats.classList.add("hidden");
+    btnSecondary.classList.add("hidden");
+    controlsHint.classList.add("hidden");
+
+    const savedCount = civilians ? civilians.filter((c) => c.state === "SAVED").length : 0;
+
+    if (mode === "LEVEL_COMPLETE") {
+      overlayTag.textContent = `SECTOR ${levelData.id} CLEARED`;
+      overlayTitle.textContent = "EVACUATION COMPLETE";
+      overlaySubtitle.textContent = `All ${civilians.length} civilians from ${levelData.name} have been evacuated safely.`;
+      overlayStats.classList.remove("hidden");
+      statScore.textContent = score.toLocaleString();
+      statRescued.textContent = `${savedCount} / ${civilians.length}`;
+      btnPrimary.textContent = "NEXT LEVEL →";
+    } else if (mode === "WIN") {
+      overlayTag.textContent = "MISSION ACCOMPLISHED";
+      overlayTitle.textContent = "ALL FLOORS EVACUATED";
+      overlaySubtitle.textContent = "Outstanding work! Every sector has been cleared and all civilians are safe.";
+      overlayStats.classList.remove("hidden");
+      statScore.textContent = score.toLocaleString();
+      statRescued.textContent = `${totalSavedAllLevels}`;
+      btnPrimary.textContent = "PLAY AGAIN";
+    } else if (mode === "LOSE") {
+      overlayTag.textContent = "MISSION FAILED";
+      overlayTitle.textContent = "EVACUATION FAILED";
+      overlaySubtitle.textContent = reasonText || "You could not complete the evacuation in time.";
+      overlayStats.classList.remove("hidden");
+      statScore.textContent = score.toLocaleString();
+      statRescued.textContent = `${totalSavedAllLevels + savedCount}`;
+      btnPrimary.textContent = "RETRY MISSION";
+    }
+  }
+
+  // Collision Helpers
+  function circleRectCollide(cx, cy, cr, rect) {
+    const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+    const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+    const dx = cx - closestX;
+    const dy = cy - closestY;
+    return dx * dx + dy * dy < cr * cr;
+  }
+
+  function moveWithCollisions(entity, dx, dy) {
+    entity.x += dx;
+    for (const wall of levelData.walls) {
+      if (circleRectCollide(entity.x, entity.y, entity.r, wall)) {
+        entity.x -= dx;
+        break;
+      }
+    }
+
+    entity.y += dy;
+    for (const wall of levelData.walls) {
+      if (circleRectCollide(entity.x, entity.y, entity.r, wall)) {
+        entity.y -= dy;
+        break;
+      }
+    }
+  }
+
+  function update(dt) {
+    animTime += dt;
+    if (gameState !== "PLAYING") return;
+
+    timeRemaining -= dt;
+    if (timeRemaining <= 0) {
+      timeRemaining = 0;
+      gameState = "LOSE";
+      updateHUD();
+      showOverlay("LOSE", "Time ran out before all civilians could be evacuated.");
+      return;
+    }
+
+    if (player.invulnTimer > 0) player.invulnTimer -= dt;
+    if (shakeTimer > 0) shakeTimer -= dt;
+
+    // Movement input
+    let ix = 0;
+    let iy = 0;
+    if (keys["w"] || keys["arrowup"]) iy -= 1;
+    if (keys["s"] || keys["arrowdown"]) iy += 1;
+    if (keys["a"] || keys["arrowleft"]) ix -= 1;
+    if (keys["d"] || keys["arrowright"]) ix += 1;
+
+    if (ix !== 0 || iy !== 0) {
+      const len = Math.hypot(ix, iy);
+      ix /= len;
+      iy /= len;
+    }
+
+    let speed = keys["shift"] ? SPRINT_SPEED : BASE_SPEED;
+
+    // Check hazards
+    for (const h of levelData.hazards) {
+      const dist = Math.hypot(player.x - h.x, player.y - h.y);
+      if (h.type === "smoke" && dist < h.r + player.r * 0.5) {
+        speed *= SMOKE_SLOW_FACTOR;
+      } else if (h.type === "fire" && dist < h.r + player.r * 0.65) {
+        if (player.invulnTimer <= 0) {
+          player.health -= 25;
+          player.invulnTimer = 0.85;
+          shakeTimer = 0.22;
+          if (player.health <= 0) {
+            player.health = 0;
+            gameState = "LOSE";
+            updateHUD();
+            showOverlay("LOSE", "Your responder suit integrity reached 0% from fire exposure.");
+            return;
+          }
+        }
+      }
+    }
+
+    moveWithCollisions(player, ix * speed * dt, iy * speed * dt);
+
+    // Pick up civilians
+    for (const civ of civilians) {
+      if (civ.state === "WAITING") {
+        const dist = Math.hypot(player.x - civ.x, player.y - civ.y);
+        if (dist < player.r + civ.r + 10) {
+          civ.state = "FOLLOWING";
+          player.following.push(civ);
+          score += 50;
+        }
+      }
+    }
+
+    // Update following chain
+    let leader = player;
+    for (const civ of player.following) {
+      const dx = leader.x - civ.x;
+      const dy = leader.y - civ.y;
+      const dist = Math.hypot(dx, dy);
+      const targetSpacing = 32;
+      if (dist > targetSpacing) {
+        const moveDist = Math.min(dist - targetSpacing, speed * 1.05 * dt);
+        civ.x += (dx / dist) * moveDist;
+        civ.y += (dy / dist) * moveDist;
+      }
+      leader = civ;
+    }
+
+    // Check EXIT zones for banking civilians
+    for (const exit of levelData.exits) {
+      if (circleRectCollide(player.x, player.y, player.r + 4, exit)) {
+        if (player.following.length > 0) {
+          for (const civ of player.following) {
+            civ.state = "SAVED";
+            score += 200;
+          }
+          player.following = [];
+        }
+      }
+    }
+
+    // Check Level Complete
+    const allSaved = civilians.every((c) => c.state === "SAVED");
+    if (allSaved) {
+      const timeBonus = Math.round(timeRemaining * 15);
+      score += timeBonus;
+      totalSavedAllLevels += civilians.length;
+
+      if (currentLevelIndex < LEVELS.length - 1) {
+        gameState = "LEVEL_COMPLETE";
+        updateHUD();
+        showOverlay("LEVEL_COMPLETE");
+      } else {
+        gameState = "WIN";
+        updateHUD();
+        showOverlay("WIN");
+      }
+      return;
+    }
+
+    updateHUD();
+  }
+
+  function drawGrid() {
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+    ctx.lineWidth = 1;
+    const step = 40;
+    for (let x = 0; x <= WIDTH; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, HEIGHT);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= HEIGHT; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(WIDTH, y);
+      ctx.stroke();
+    }
+  }
+
+  function render() {
+    ctx.save();
+
+    if (shakeTimer > 0) {
+      const mag = 6;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    // Floor background
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    drawGrid();
+
+    if (!levelData) {
+      ctx.restore();
+      return;
+    }
+
+    // Exits
+    for (const exit of levelData.exits) {
+      const pulse = 0.25 + 0.1 * Math.sin(animTime * 4);
+      ctx.fillStyle = `rgba(34, 197, 94, ${pulse})`;
+      ctx.fillRect(exit.x, exit.y, exit.w, exit.h);
+      ctx.strokeStyle = "#22c55e";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(exit.x, exit.y, exit.w, exit.h);
+
+      ctx.fillStyle = "#86efac";
+      ctx.font = "bold 14px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("EXIT", exit.x + exit.w / 2, exit.y + exit.h / 2);
+    }
+
+    // Smoke hazards
+    for (const h of levelData.hazards) {
+      if (h.type === "smoke") {
+        const grad = ctx.createRadialGradient(h.x, h.y, 10, h.x, h.y, h.r);
+        grad.addColorStop(0, "rgba(100, 116, 139, 0.55)");
+        grad.addColorStop(1, "rgba(100, 116, 139, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Fire hazards
+    for (const h of levelData.hazards) {
+      if (h.type === "fire") {
+        const flicker = Math.sin(animTime * 12 + h.x) * 4;
+        const grad = ctx.createRadialGradient(h.x, h.y, 4, h.x, h.y, h.r + flicker);
+        grad.addColorStop(0, "#fef08a");
+        grad.addColorStop(0.45, "#f97316");
+        grad.addColorStop(1, "rgba(239, 68, 68, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r + flicker, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Walls
+    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2;
+    for (const wall of levelData.walls) {
+      ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
+      ctx.strokeRect(wall.x, wall.y, wall.w, wall.h);
+    }
+
+    // Civilians
+    for (const civ of civilians) {
+      if (civ.state === "SAVED") continue;
+
+      ctx.beginPath();
+      ctx.arc(civ.x, civ.y, civ.r, 0, Math.PI * 2);
+      ctx.fillStyle = civ.state === "FOLLOWING" ? "#38bdf8" : "#facc15";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#0f172a";
+      ctx.stroke();
+
+      if (civ.state === "WAITING") {
+        ctx.fillStyle = "#fef08a";
+        ctx.font = "bold 11px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("HELP!", civ.x, civ.y - 18);
+      }
+    }
+
+    // Player (Emergency Responder)
+    if (player) {
+      const blink = player.invulnTimer > 0 && Math.floor(animTime * 16) % 2 === 0;
+      if (!blink) {
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+        ctx.fillStyle = "#f97316";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#fff";
+        ctx.stroke();
+
+        // Responder visor
+        ctx.beginPath();
+        ctx.arc(player.x, player.y - 3, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function loop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
