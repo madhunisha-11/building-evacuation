@@ -735,6 +735,41 @@
       ctx.strokeRect(rx, ry, rw, rh);
     }
 
+    // Level 1 Structured Tutorial Prompt
+    if (levelData.id === 1 && gameState === "PLAYING") {
+      const savedCount = civilians.filter((c) => c.state === "SAVED").length;
+      const anySelectedOrFollowing = civilians.some(
+        (c) => c.selected || c.state === "FOLLOWING" || c.state === "ROUTED"
+      );
+
+      let tipText =
+        "TUTORIAL: Left-click or drag to select civilians, then Right-click the green EXIT (or walk near them with WASD to escort).";
+      if (savedCount > 0) {
+        tipText = `GREAT! ${savedCount}/${civilians.length} evacuated. Clear all remaining civilians before time runs out!`;
+      } else if (anySelectedOrFollowing) {
+        tipText =
+          "TUTORIAL: Guide civilians through open doorways to the green EXIT. Watch out for spreading fire!";
+      }
+
+      ctx.save();
+      ctx.fillStyle = "rgba(7, 11, 18, 0.85)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
+      ctx.lineWidth = 1.5;
+      const boxW = 920;
+      const boxH = 34;
+      const boxX = (WIDTH - boxW) / 2;
+      const boxY = HEIGHT - 52;
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(tipText, WIDTH / 2, boxY + boxH / 2);
+      ctx.restore();
+    }
+
     ctx.restore();
       return;
     }
@@ -905,6 +940,41 @@
       ctx.strokeRect(rx, ry, rw, rh);
     }
 
+    // Level 1 Structured Tutorial Prompt
+    if (levelData.id === 1 && gameState === "PLAYING") {
+      const savedCount = civilians.filter((c) => c.state === "SAVED").length;
+      const anySelectedOrFollowing = civilians.some(
+        (c) => c.selected || c.state === "FOLLOWING" || c.state === "ROUTED"
+      );
+
+      let tipText =
+        "TUTORIAL: Left-click or drag to select civilians, then Right-click the green EXIT (or walk near them with WASD to escort).";
+      if (savedCount > 0) {
+        tipText = `GREAT! ${savedCount}/${civilians.length} evacuated. Clear all remaining civilians before time runs out!`;
+      } else if (anySelectedOrFollowing) {
+        tipText =
+          "TUTORIAL: Guide civilians through open doorways to the green EXIT. Watch out for spreading fire!";
+      }
+
+      ctx.save();
+      ctx.fillStyle = "rgba(7, 11, 18, 0.85)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
+      ctx.lineWidth = 1.5;
+      const boxW = 920;
+      const boxH = 34;
+      const boxX = (WIDTH - boxW) / 2;
+      const boxY = HEIGHT - 52;
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(tipText, WIDTH / 2, boxY + boxH / 2);
+      ctx.restore();
+    }
+
     ctx.restore();
       }
 
@@ -991,6 +1061,41 @@
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(rx, ry, rw, rh);
+    }
+
+    // Level 1 Structured Tutorial Prompt
+    if (levelData.id === 1 && gameState === "PLAYING") {
+      const savedCount = civilians.filter((c) => c.state === "SAVED").length;
+      const anySelectedOrFollowing = civilians.some(
+        (c) => c.selected || c.state === "FOLLOWING" || c.state === "ROUTED"
+      );
+
+      let tipText =
+        "TUTORIAL: Left-click or drag to select civilians, then Right-click the green EXIT (or walk near them with WASD to escort).";
+      if (savedCount > 0) {
+        tipText = `GREAT! ${savedCount}/${civilians.length} evacuated. Clear all remaining civilians before time runs out!`;
+      } else if (anySelectedOrFollowing) {
+        tipText =
+          "TUTORIAL: Guide civilians through open doorways to the green EXIT. Watch out for spreading fire!";
+      }
+
+      ctx.save();
+      ctx.fillStyle = "rgba(7, 11, 18, 0.85)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
+      ctx.lineWidth = 1.5;
+      const boxW = 920;
+      const boxH = 34;
+      const boxX = (WIDTH - boxW) / 2;
+      const boxY = HEIGHT - 52;
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(tipText, WIDTH / 2, boxY + boxH / 2);
+      ctx.restore();
     }
 
     ctx.restore();
