@@ -48,7 +48,7 @@
   const LEVELS = [
     {
       id: 1,
-      name: "Floor 3 — Office Wing",
+      name: "Floor 3 â€” Office Wing",
       timeLimit: 60,
       playerStart: { x: 110, y: 610 },
       exits: [{ x: 40, y: 555, w: 70, h: 115, status: "AVAILABLE", evacuatedCount: 0 }],
@@ -99,7 +99,7 @@
     },
     {
       id: 2,
-      name: "Floor 7 — Server & Lab Wing",
+      name: "Floor 7 â€” Server & Lab Wing",
       timeLimit: 75,
       playerStart: { x: 100, y: 110 },
       exits: [
@@ -315,7 +315,7 @@
 
   btnMute.addEventListener("click", () => {
     isMuted = !isMuted;
-    btnMute.textContent = isMuted ? "🔇 Muted" : "🔊 Sound";
+    btnMute.textContent = isMuted ? "ðŸ”‡ Muted" : "ðŸ”Š Sound";
   });
 
   // Input Handling
@@ -473,7 +473,7 @@
       overlayStats.classList.remove("hidden");
       statScore.textContent = score.toLocaleString();
       statRescued.textContent = `${savedCount} / ${civilians.length}`;
-      btnPrimary.textContent = "CONTINUE TO LEVEL 2 →";
+      btnPrimary.textContent = "CONTINUE TO LEVEL 2 â†’";
     } else if (mode === "WIN") {
       overlayTag.textContent = "MISSION ACCOMPLISHED";
       overlayTitle.textContent = "ALL FLOORS EVACUATED";
@@ -809,102 +809,10 @@
     drawGrid();
 
     if (!levelData) {
-      // Mouse drag selection box
-    if (isDragging) {
-      const rx = Math.min(dragStart.x, dragCurrent.x);
-      const ry = Math.min(dragStart.y, dragCurrent.y);
-      const rw = Math.abs(dragCurrent.x - dragStart.x);
-      const rh = Math.abs(dragCurrent.y - dragStart.y);
-      ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
-      ctx.fillRect(rx, ry, rw, rh);
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(rx, ry, rw, rh);
-    }
-
-    // Floating rescue popups
-    for (const ft of floatingTexts) {
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, ft.life);
-      ctx.fillStyle = "#4ade80";
-      ctx.font = "bold 14px Segoe UI, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(ft.text, ft.x, ft.y);
       ctx.restore();
-    }
-
-    // Subtle emergency beacon vignette
-    if (gameState === "PLAYING") {
-      const alarmAlpha =
-        (timeRemaining <= 12 ? 0.16 : 0.06) * (0.5 + 0.5 * Math.sin(animTime * 5));
-      ctx.fillStyle = `rgba(239, 68, 68, ${alarmAlpha})`;
-      ctx.fillRect(0, 0, WIDTH, 14);
-      ctx.fillRect(0, HEIGHT - 14, WIDTH, 14);
-    }
-
-    // Dynamic Route Warning Banner
-    if (routeWarningTimer > 0 && gameState === "PLAYING") {
-      ctx.save();
-      ctx.fillStyle = "rgba(127, 29, 29, 0.9)";
-      ctx.strokeStyle = "#ef4444";
-      ctx.lineWidth = 2;
-      const boxW = 680;
-      const boxH = 32;
-      const boxX = (WIDTH - boxW) / 2;
-      const boxY = 66;
-      ctx.fillRect(boxX, boxY, boxW, boxH);
-      ctx.strokeRect(boxX, boxY, boxW, boxH);
-
-      ctx.fillStyle = "#fecaca";
-      ctx.font = "bold 12px Segoe UI, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(
-        "WARNING: Route unsafe due to spreading fire! Select civilians & Right-click an open corridor.",
-        WIDTH / 2,
-        boxY + boxH / 2
-      );
-      ctx.restore();
-    }
-
-    // Level 1 Structured Tutorial Prompt
-    if (levelData.id === 1 && gameState === "PLAYING") {
-      const savedCount = civilians.filter((c) => c.state === "SAVED").length;
-      const anySelectedOrFollowing = civilians.some(
-        (c) => c.selected || c.state === "FOLLOWING" || c.state === "ROUTED"
-      );
-
-      let tipText =
-        "TUTORIAL: Left-click or drag to select civilians, then Right-click the green EXIT (or walk near them with WASD to escort).";
-      if (savedCount > 0) {
-        tipText = `GREAT! ${savedCount}/${civilians.length} evacuated. Clear all remaining civilians before time runs out!`;
-      } else if (anySelectedOrFollowing) {
-        tipText =
-          "TUTORIAL: Guide civilians through open doorways to the green EXIT. Watch out for spreading fire!";
-      }
-
-      ctx.save();
-      ctx.fillStyle = "rgba(7, 11, 18, 0.85)";
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
-      ctx.lineWidth = 1.5;
-      const boxW = 920;
-      const boxH = 34;
-      const boxX = (WIDTH - boxW) / 2;
-      const boxY = HEIGHT - 52;
-      ctx.fillRect(boxX, boxY, boxW, boxH);
-      ctx.strokeRect(boxX, boxY, boxW, boxH);
-
-      ctx.fillStyle = "#e0f2fe";
-      ctx.font = "bold 13px Segoe UI, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(tipText, WIDTH / 2, boxY + boxH / 2);
-      ctx.restore();
-    }
-
-    ctx.restore();
       return;
     }
+
 
     // Rooms & Corridors
     if (levelData.rooms) {
