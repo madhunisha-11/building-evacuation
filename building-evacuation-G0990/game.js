@@ -339,6 +339,7 @@
         state: "WAITING", // WAITING | FOLLOWING | ROUTED | SAVED
         selected: false,
         waypoints: [],
+        stuckTimer: 0,
       };
     });
 
@@ -507,7 +508,7 @@
       }
     }
 
-    // Update following chain
+    // Update following chain with wall collision
     let leader = player;
     for (const civ of player.following) {
       const dx = leader.x - civ.x;
@@ -516,13 +517,12 @@
       const targetSpacing = 32;
       if (dist > targetSpacing) {
         const moveDist = Math.min(dist - targetSpacing, speed * 1.05 * dt);
-        civ.x += (dx / dist) * moveDist;
-        civ.y += (dy / dist) * moveDist;
+        moveWithCollisions(civ, (dx / dist) * moveDist, (dy / dist) * moveDist);
       }
       leader = civ;
     }
 
-    // Update routed civilians (mouse-assigned evacuation paths)
+    // Update routed civilians (mouse-assigned evacuation paths) with stuck prevention
     const civSpeed = 185;
     for (const civ of civilians) {
       if (civ.state === "ROUTED" && civ.waypoints.length > 0) {
@@ -533,12 +533,29 @@
 
         if (dist < 10) {
           civ.waypoints.shift();
+          civ.stuckTimer = 0;
           if (civ.waypoints.length === 0) {
             civ.state = "WAITING";
           }
         } else {
+          const prevX = civ.x;
+          const prevY = civ.y;
           const step = Math.min(dist, civSpeed * dt);
           moveWithCollisions(civ, (dx / dist) * step, (dy / dist) * step);
+
+          const moved = Math.hypot(civ.x - prevX, civ.y - prevY);
+          if (moved < step * 0.15) {
+            civ.stuckTimer += dt;
+            if (civ.stuckTimer > 0.75) {
+              civ.waypoints.shift();
+              civ.stuckTimer = 0;
+              if (civ.waypoints.length === 0) {
+                civ.state = "WAITING";
+              }
+            }
+          } else {
+            civ.stuckTimer = 0;
+          }
         }
 
         // Check if routed civilian reached an EXIT
@@ -550,6 +567,27 @@
             score += 200;
             break;
           }
+        }
+      }
+    }
+
+    // Gentle separation between active civilians so they don't overlap
+    for (let i = 0; i < civilians.length; i++) {
+      const a = civilians[i];
+      if (a.state === "SAVED") continue;
+      for (let j = i + 1; j < civilians.length; j++) {
+        const b = civilians[j];
+        if (b.state === "SAVED") continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = a.r + b.r + 2;
+        if (dist > 0 && dist < minDist) {
+          const push = (minDist - dist) * 0.5;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          moveWithCollisions(a, -nx * push, -ny * push);
+          moveWithCollisions(b, nx * push, ny * push);
         }
       }
     }
