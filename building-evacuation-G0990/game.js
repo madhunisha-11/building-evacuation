@@ -173,6 +173,88 @@
 
   const keys = {};
 
+  // Mouse selection & route state
+  let isDragging = false;
+  let dragStart = { x: 0, y: 0 };
+  let dragCurrent = { x: 0, y: 0 };
+
+  function getCanvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * WIDTH,
+      y: ((e.clientY - rect.top) / rect.height) * HEIGHT,
+    };
+  }
+
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  canvas.addEventListener("mousedown", (e) => {
+    if (gameState !== "PLAYING") return;
+    const pos = getCanvasCoords(e);
+
+    if (e.button === 0) {
+      isDragging = true;
+      dragStart = pos;
+      dragCurrent = pos;
+    } else if (e.button === 2) {
+      // Right-click: assign destination / route waypoint to selected civilians
+      const selected = civilians.filter((c) => c.selected && c.state !== "SAVED");
+      if (selected.length > 0) {
+        for (const civ of selected) {
+          civ.state = "ROUTED";
+          if (e.shiftKey) {
+            civ.waypoints.push({ x: pos.x, y: pos.y });
+          } else {
+            civ.waypoints = [{ x: pos.x, y: pos.y }];
+          }
+        }
+      }
+    }
+  });
+
+  canvas.addEventListener("mousemove", (e) => {
+    if (!isDragging) return;
+    dragCurrent = getCanvasCoords(e);
+  });
+
+  window.addEventListener("mouseup", (e) => {
+    if (e.button !== 0 || !isDragging) return;
+    isDragging = false;
+    if (gameState !== "PLAYING") return;
+
+    const dx = Math.abs(dragCurrent.x - dragStart.x);
+    const dy = Math.abs(dragCurrent.y - dragStart.y);
+
+    if (dx < 8 && dy < 8) {
+      // Single click selection
+      let hit = false;
+      for (const civ of civilians) {
+        if (civ.state === "SAVED") continue;
+        if (Math.hypot(dragCurrent.x - civ.x, dragCurrent.y - civ.y) <= civ.r + 10) {
+          civilians.forEach((c) => (c.selected = false));
+          civ.selected = true;
+          hit = true;
+          break;
+        }
+      }
+      if (!hit) {
+        civilians.forEach((c) => (c.selected = false));
+      }
+    } else {
+      // Group box selection
+      const minX = Math.min(dragStart.x, dragCurrent.x);
+      const maxX = Math.max(dragStart.x, dragCurrent.x);
+      const minY = Math.min(dragStart.y, dragCurrent.y);
+      const maxY = Math.max(dragStart.y, dragCurrent.y);
+
+      for (const civ of civilians) {
+        if (civ.state === "SAVED") continue;
+        civ.selected =
+          civ.x >= minX && civ.x <= maxX && civ.y >= minY && civ.y <= maxY;
+      }
+    }
+  });
+
   let player = null;
   let civilians = [];
   let levelData = null;
@@ -254,7 +336,9 @@
         r: CIVILIAN_RADIUS,
         role: profile.role,
         color: profile.color,
-        state: "WAITING", // WAITING | FOLLOWING | SAVED
+        state: "WAITING", // WAITING | FOLLOWING | ROUTED | SAVED
+        selected: false,
+        waypoints: [],
       };
     });
 
@@ -438,6 +522,38 @@
       leader = civ;
     }
 
+    // Update routed civilians (mouse-assigned evacuation paths)
+    const civSpeed = 185;
+    for (const civ of civilians) {
+      if (civ.state === "ROUTED" && civ.waypoints.length > 0) {
+        const target = civ.waypoints[0];
+        const dx = target.x - civ.x;
+        const dy = target.y - civ.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 10) {
+          civ.waypoints.shift();
+          if (civ.waypoints.length === 0) {
+            civ.state = "WAITING";
+          }
+        } else {
+          const step = Math.min(dist, civSpeed * dt);
+          moveWithCollisions(civ, (dx / dist) * step, (dy / dist) * step);
+        }
+
+        // Check if routed civilian reached an EXIT
+        for (const exit of levelData.exits) {
+          if (circleRectCollide(civ.x, civ.y, civ.r + 4, exit)) {
+            civ.state = "SAVED";
+            civ.selected = false;
+            civ.waypoints = [];
+            score += 200;
+            break;
+          }
+        }
+      }
+    }
+
     // Check EXIT zones for banking civilians
     for (const exit of levelData.exits) {
       if (circleRectCollide(player.x, player.y, player.r + 4, exit)) {
@@ -505,7 +621,20 @@
     drawGrid();
 
     if (!levelData) {
-      ctx.restore();
+      // Mouse drag selection box
+    if (isDragging) {
+      const rx = Math.min(dragStart.x, dragCurrent.x);
+      const ry = Math.min(dragStart.y, dragCurrent.y);
+      const rw = Math.abs(dragCurrent.x - dragStart.x);
+      const rh = Math.abs(dragCurrent.y - dragStart.y);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(rx, ry, rw, rh);
+    }
+
+    ctx.restore();
       return;
     }
 
@@ -599,6 +728,52 @@
     for (const civ of civilians) {
       if (civ.state === "SAVED") continue;
 
+      // Assigned evacuation route & destination markers
+      if (civ.waypoints && civ.waypoints.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = civ.selected ? "#38bdf8" : "rgba(56, 189, 248, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(civ.x, civ.y);
+        for (const wp of civ.waypoints) {
+          ctx.lineTo(wp.x, wp.y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        for (let i = 0; i < civ.waypoints.length; i++) {
+          const wp = civ.waypoints[i];
+          ctx.beginPath();
+          ctx.arc(wp.x, wp.y, i === civ.waypoints.length - 1 ? 7 : 4, 0, Math.PI * 2);
+          ctx.fillStyle = i === civ.waypoints.length - 1 ? "#22c55e" : "#38bdf8";
+          ctx.fill();
+        }
+        // Mouse drag selection box
+    if (isDragging) {
+      const rx = Math.min(dragStart.x, dragCurrent.x);
+      const ry = Math.min(dragStart.y, dragCurrent.y);
+      const rw = Math.abs(dragCurrent.x - dragStart.x);
+      const rh = Math.abs(dragCurrent.y - dragStart.y);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(rx, ry, rw, rh);
+    }
+
+    ctx.restore();
+      }
+
+      // Selection highlight ring
+      if (civ.selected) {
+        ctx.beginPath();
+        ctx.arc(civ.x, civ.y, civ.r + 6, 0, Math.PI * 2);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
       // Subtle shadow
       ctx.beginPath();
       ctx.arc(civ.x + 2, civ.y + 3, civ.r, 0, Math.PI * 2);
@@ -660,6 +835,19 @@
         ctx.fillStyle = "#38bdf8";
         ctx.fill();
       }
+    }
+
+    // Mouse drag selection box
+    if (isDragging) {
+      const rx = Math.min(dragStart.x, dragCurrent.x);
+      const ry = Math.min(dragStart.y, dragCurrent.y);
+      const rw = Math.abs(dragCurrent.x - dragStart.x);
+      const rh = Math.abs(dragCurrent.y - dragStart.y);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(rx, ry, rw, rh);
     }
 
     ctx.restore();
