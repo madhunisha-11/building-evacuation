@@ -323,6 +323,12 @@
       ex.evacuatedCount = 0;
       ex.status = index === 1 && i === 1 ? "BLOCKED" : "AVAILABLE";
     });
+    levelData.hazards.forEach((h) => {
+      if (h.baseR === undefined) h.baseR = h.r;
+      h.r = h.baseR;
+      h.maxR = h.type === "fire" ? h.baseR * 2.1 : h.baseR * 1.65;
+      h.growthRate = h.type === "fire" ? 2.4 : 3.2;
+    });
     evacuatedIds = new Set();
     timeRemaining = levelData.timeLimit;
     player = {
@@ -475,6 +481,13 @@
 
     if (player.invulnTimer > 0) player.invulnTimer -= dt;
     if (shakeTimer > 0) shakeTimer -= dt;
+
+    // Expand hazards gradually across connected areas
+    for (const h of levelData.hazards) {
+      if (h.r < h.maxR) {
+        h.r = Math.min(h.maxR, h.r + h.growthRate * dt);
+      }
+    }
 
     // Movement input
     let ix = 0;
@@ -804,6 +817,15 @@
         ctx.beginPath();
         ctx.arc(h.x, h.y, h.r + flicker, 0, Math.PI * 2);
         ctx.fill();
+
+        // Danger perimeter ring showing hazard progression
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(239, 68, 68, 0.55)";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
     }
 
