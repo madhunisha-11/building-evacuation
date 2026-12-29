@@ -14,6 +14,10 @@
   const hudScore = document.getElementById("hud-score");
   const btnRestart = document.getElementById("btn-restart");
 
+  const mainMenu = document.getElementById("main-menu");
+  const btnStartGame = document.getElementById("btn-start-game");
+  const levelButtons = document.querySelectorAll("[data-start-level]");
+
   const overlay = document.getElementById("overlay");
   const overlayTag = document.getElementById("overlay-tag");
   const overlayTitle = document.getElementById("overlay-title");
@@ -21,7 +25,6 @@
   const overlayStats = document.getElementById("overlay-stats");
   const statScore = document.getElementById("stat-score");
   const statRescued = document.getElementById("stat-rescued");
-  const controlsHint = document.getElementById("controls-hint");
   const btnPrimary = document.getElementById("btn-primary");
   const btnSecondary = document.getElementById("btn-secondary");
 
@@ -155,28 +158,43 @@
     }
   });
 
+  function startMission(levelIdx = 0) {
+    score = 0;
+    totalSavedAllLevels = 0;
+    currentLevelIndex = levelIdx;
+    mainMenu.classList.add("hidden");
+    loadLevel(levelIdx);
+  }
+
+  function showMainMenu() {
+    gameState = "START";
+    overlay.classList.add("hidden");
+    hud.classList.add("hidden");
+    mainMenu.classList.remove("hidden");
+  }
+
+  btnStartGame.addEventListener("click", () => startMission(0));
+
+  levelButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-start-level")) || 0;
+      startMission(idx);
+    });
+  });
+
   btnPrimary.addEventListener("click", () => {
-    if (gameState === "START") {
-      score = 0;
-      totalSavedAllLevels = 0;
-      currentLevelIndex = 0;
-      loadLevel(0);
-    } else if (gameState === "LEVEL_COMPLETE") {
+    if (gameState === "LEVEL_COMPLETE") {
       currentLevelIndex += 1;
       loadLevel(currentLevelIndex);
-    } else if (gameState === "WIN" || gameState === "LOSE") {
-      score = 0;
-      totalSavedAllLevels = 0;
-      currentLevelIndex = 0;
-      loadLevel(0);
+    } else if (gameState === "WIN") {
+      startMission(0);
+    } else if (gameState === "LOSE") {
+      loadLevel(currentLevelIndex);
     }
   });
 
   btnSecondary.addEventListener("click", () => {
-    score = 0;
-    totalSavedAllLevels = 0;
-    currentLevelIndex = 0;
-    loadLevel(0);
+    showMainMenu();
   });
 
   function loadLevel(index) {
@@ -238,8 +256,7 @@
   function showOverlay(mode, reasonText = "") {
     overlay.classList.remove("hidden");
     overlayStats.classList.add("hidden");
-    btnSecondary.classList.add("hidden");
-    controlsHint.classList.add("hidden");
+    btnSecondary.classList.remove("hidden");
 
     const savedCount = civilians ? civilians.filter((c) => c.state === "SAVED").length : 0;
 

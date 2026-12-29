@@ -48,14 +48,90 @@
         </div>
       </header>
 
-      <!-- Start / Level Complete / Win / Lose Overlay -->
-      <div id="overlay" class="overlay">
+      <!-- Main Menu -->
+      <div id="main-menu" class="main-menu">
+        <div class="hazard-stripe-top"></div>
+        <div class="menu-container">
+          <div class="menu-header">
+            <div class="overlay-tag">EMERGENCY RESPONSE UNIT // G0990</div>
+            <h1 class="menu-title">BUILDING EVACUATION</h1>
+            <p class="menu-tagline">
+              High-risk 2D rescue operations. Locate trapped civilians, navigate smoke and fire hazards, and escort everyone to safety before the timer expires.
+            </p>
+          </div>
+
+          <div class="menu-grid">
+            <!-- Left: Instructions -->
+            <section class="menu-panel">
+              <h2 class="panel-title">MISSION BRIEFING &amp; CONTROLS</h2>
+              <ul class="instruction-list">
+                <li>
+                  <span class="inst-icon">🏃</span>
+                  <div>
+                    <strong>Move &amp; Sprint:</strong> Use <kbd>WASD</kbd> or <kbd>Arrow Keys</kbd> to navigate. Hold <kbd>Shift</kbd> to sprint.
+                  </div>
+                </li>
+                <li>
+                  <span class="inst-icon">🆘</span>
+                  <div>
+                    <strong>Rescue Civilians:</strong> Approach yellow <strong>HELP!</strong> civilians to have them follow you, then lead them into green <strong>EXIT</strong> zones.
+                  </div>
+                </li>
+                <li>
+                  <span class="inst-icon">🔥</span>
+                  <div>
+                    <strong>Avoid Hazards:</strong> Fire damages suit integrity; thick smoke slows movement speed.
+                  </div>
+                </li>
+                <li>
+                  <span class="inst-icon">↻</span>
+                  <div>
+                    <strong>Quick Restart:</strong> Press <kbd>R</kbd> or click Restart anytime during a mission.
+                  </div>
+                </li>
+              </ul>
+            </section>
+
+            <!-- Right: Level Information -->
+            <section class="menu-panel">
+              <h2 class="panel-title">SECTOR DEPLOYMENT (2 LEVELS)</h2>
+              <div class="level-cards">
+                <div class="level-card" data-level="0">
+                  <div class="level-card-header">
+                    <span class="level-badge-tag">LEVEL 1</span>
+                    <span class="level-diff diff-normal">STANDARD</span>
+                  </div>
+                  <h3 class="level-name">Floor 3 — Office Wing</h3>
+                  <p class="level-meta">5 Civilians • 60s Timer • 1 Exit</p>
+                  <button class="btn btn-level" data-start-level="0">Deploy Level 1</button>
+                </div>
+
+                <div class="level-card" data-level="1">
+                  <div class="level-card-header">
+                    <span class="level-badge-tag">LEVEL 2</span>
+                    <span class="level-diff diff-hard">HIGH RISK</span>
+                  </div>
+                  <h3 class="level-name">Floor 7 — Server &amp; Lab Wing</h3>
+                  <p class="level-meta">7 Civilians • 75s Timer • 2 Exits</p>
+                  <button class="btn btn-level" data-start-level="1">Deploy Level 2</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="menu-footer">
+            <button id="btn-start-game" class="btn btn-primary btn-large">START GAME (LEVEL 1)</button>
+          </div>
+        </div>
+        <div class="hazard-stripe-bottom"></div>
+      </div>
+
+      <!-- Level Complete / Win / Lose Overlay -->
+      <div id="overlay" class="overlay hidden">
         <div class="overlay-card">
-          <div id="overlay-tag" class="overlay-tag">EMERGENCY RESPONSE UNIT // G0990</div>
-          <h1 id="overlay-title" class="overlay-title">BUILDING EVACUATION</h1>
-          <p id="overlay-subtitle" class="overlay-subtitle">
-            Navigate the smoke-filled floors, locate trapped civilians, and escort them safely to the green <strong>EXIT</strong> zones before time runs out.
-          </p>
+          <div id="overlay-tag" class="overlay-tag">SECTOR CLEARED</div>
+          <h1 id="overlay-title" class="overlay-title">EVACUATION COMPLETE</h1>
+          <p id="overlay-subtitle" class="overlay-subtitle"></p>
 
           <div id="overlay-stats" class="overlay-stats hidden">
             <div class="stat-item">
@@ -68,15 +144,9 @@
             </div>
           </div>
 
-          <div id="controls-hint" class="controls-hint">
-            <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</span>
-            <span><kbd>Shift</kbd> Sprint</span>
-            <span><kbd>R</kbd> Restart</span>
-          </div>
-
           <div class="overlay-actions">
-            <button id="btn-primary" class="btn btn-primary">START MISSION</button>
-            <button id="btn-secondary" class="btn btn-secondary hidden">RESTART GAME</button>
+            <button id="btn-primary" class="btn btn-primary">NEXT LEVEL</button>
+            <button id="btn-secondary" class="btn btn-secondary">MAIN MENU</button>
           </div>
         </div>
       </div>
