@@ -259,6 +259,7 @@
   let civilians = [];
   let levelData = null;
   let evacuatedIds = new Set();
+  let hazardEncounters = 0;
 
   // Input Handling
   window.addEventListener("keydown", (e) => {
@@ -330,6 +331,7 @@
       h.growthRate = h.type === "fire" ? 2.4 : 3.2;
     });
     evacuatedIds = new Set();
+    hazardEncounters = 0;
     timeRemaining = levelData.timeLimit;
     player = {
       x: levelData.playerStart.x,
@@ -448,21 +450,27 @@
     return dx * dx + dy * dy < cr * cr;
   }
 
+  function isBlockedByEnvironment(cx, cy, cr) {
+    for (const wall of levelData.walls) {
+      if (circleRectCollide(cx, cy, cr, wall)) return true;
+    }
+    for (const exit of levelData.exits) {
+      if (exit.status === "BLOCKED" && circleRectCollide(cx, cy, cr, exit)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function moveWithCollisions(entity, dx, dy) {
     entity.x += dx;
-    for (const wall of levelData.walls) {
-      if (circleRectCollide(entity.x, entity.y, entity.r, wall)) {
-        entity.x -= dx;
-        break;
-      }
+    if (isBlockedByEnvironment(entity.x, entity.y, entity.r)) {
+      entity.x -= dx;
     }
 
     entity.y += dy;
-    for (const wall of levelData.walls) {
-      if (circleRectCollide(entity.x, entity.y, entity.r, wall)) {
-        entity.y -= dy;
-        break;
-      }
+    if (isBlockedByEnvironment(entity.x, entity.y, entity.r)) {
+      entity.y -= dy;
     }
   }
 
@@ -515,6 +523,7 @@
           player.health -= 25;
           player.invulnTimer = 0.85;
           shakeTimer = 0.22;
+          hazardEncounters += 1;
           if (player.health <= 0) {
             player.health = 0;
             gameState = "LOSE";
@@ -570,9 +579,29 @@
             civ.state = "WAITING";
           }
         } else {
+          let currentCivSpeed = civSpeed;
+          let hitFire = false;
+          for (const h of levelData.hazards) {
+            const hDist = Math.hypot(civ.x - h.x, civ.y - h.y);
+            if (h.type === "smoke" && hDist < h.r + civ.r * 0.5) {
+              currentCivSpeed *= SMOKE_SLOW_FACTOR;
+            } else if (h.type === "fire" && hDist < h.r + civ.r * 0.7) {
+              hitFire = true;
+              hazardEncounters += 1;
+              // Push civilian safely away from fire and halt unsafe route
+              const nx = (civ.x - h.x) / (hDist || 1);
+              const ny = (civ.y - h.y) / (hDist || 1);
+              moveWithCollisions(civ, nx * 12, ny * 12);
+              civ.waypoints = [];
+              civ.state = "WAITING";
+              break;
+            }
+          }
+          if (hitFire) continue;
+
           const prevX = civ.x;
           const prevY = civ.y;
-          const step = Math.min(dist, civSpeed * dt);
+          const step = Math.min(dist, currentCivSpeed * dt);
           moveWithCollisions(civ, (dx / dist) * step, (dy / dist) * step);
 
           const moved = Math.hypot(civ.x - prevX, civ.y - prevY);
