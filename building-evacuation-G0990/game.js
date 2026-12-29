@@ -28,7 +28,13 @@
   const btnPrimary = document.getElementById("btn-primary");
   const btnSecondary = document.getElementById("btn-secondary");
 
-  // Game Constants
+  const CIVILIAN_ROLES = [
+    { role: "Staff", color: "#facc15" },
+    { role: "Engineer", color: "#38bdf8" },
+    { role: "Lab Tech", color: "#a78bfa" },
+    { role: "Visitor", color: "#fb7185" },
+    { role: "Security", color: "#34d399" },
+  ];
   const PLAYER_RADIUS = 16;
   const CIVILIAN_RADIUS = 12;
   const BASE_SPEED = 240;
@@ -239,13 +245,18 @@
       invulnTimer: 0,
       following: [],
     };
-    civilians = levelData.civilians.map((c, idx) => ({
-      id: idx,
-      x: c.x,
-      y: c.y,
-      r: CIVILIAN_RADIUS,
-      state: "WAITING", // WAITING | FOLLOWING | SAVED
-    }));
+    civilians = levelData.civilians.map((c, idx) => {
+      const profile = CIVILIAN_ROLES[idx % CIVILIAN_ROLES.length];
+      return {
+        id: idx,
+        x: c.x,
+        y: c.y,
+        r: CIVILIAN_RADIUS,
+        role: profile.role,
+        color: profile.color,
+        state: "WAITING", // WAITING | FOLLOWING | SAVED
+      };
+    });
 
     gameState = "PLAYING";
     overlay.classList.add("hidden");
@@ -588,19 +599,46 @@
     for (const civ of civilians) {
       if (civ.state === "SAVED") continue;
 
+      // Subtle shadow
+      ctx.beginPath();
+      ctx.arc(civ.x + 2, civ.y + 3, civ.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.fill();
+
+      // Waiting pulse ring
+      if (civ.state === "WAITING") {
+        const ringR = civ.r + 5 + Math.sin(animTime * 6 + civ.id) * 3;
+        ctx.beginPath();
+        ctx.arc(civ.x, civ.y, ringR, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Shoulders / body
       ctx.beginPath();
       ctx.arc(civ.x, civ.y, civ.r, 0, Math.PI * 2);
-      ctx.fillStyle = civ.state === "FOLLOWING" ? "#38bdf8" : "#facc15";
+      ctx.fillStyle = civ.color;
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "#0f172a";
+      ctx.strokeStyle = civ.state === "FOLLOWING" ? "#38bdf8" : "#0f172a";
       ctx.stroke();
 
+      // Head
+      ctx.beginPath();
+      ctx.arc(civ.x, civ.y, civ.r * 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#fde68a";
+      ctx.fill();
+
+      // Status / Role label
+      ctx.font = "bold 10px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
       if (civ.state === "WAITING") {
         ctx.fillStyle = "#fef08a";
-        ctx.font = "bold 11px Segoe UI, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("HELP!", civ.x, civ.y - 18);
+        ctx.fillText(`HELP! (${civ.role})`, civ.x, civ.y - 20);
+      } else if (civ.state === "FOLLOWING") {
+        ctx.fillStyle = "#7dd3fc";
+        ctx.fillText("ESCORT", civ.x, civ.y - 18);
       }
     }
 
