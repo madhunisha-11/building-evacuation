@@ -408,7 +408,7 @@
       overlayStats.classList.remove("hidden");
       statScore.textContent = score.toLocaleString();
       statRescued.textContent = `${savedCount} / ${civilians.length}`;
-      btnPrimary.textContent = "NEXT LEVEL →";
+      btnPrimary.textContent = "CONTINUE TO LEVEL 2 →";
     } else if (mode === "WIN") {
       overlayTag.textContent = "MISSION ACCOMPLISHED";
       overlayTitle.textContent = "ALL FLOORS EVACUATED";
