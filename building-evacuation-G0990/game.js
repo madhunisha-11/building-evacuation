@@ -48,7 +48,7 @@
       name: "Floor 3 — Office Wing",
       timeLimit: 60,
       playerStart: { x: 110, y: 610 },
-      exits: [{ x: 40, y: 555, w: 70, h: 115 }],
+      exits: [{ x: 40, y: 555, w: 70, h: 115, status: "AVAILABLE", evacuatedCount: 0 }],
       rooms: [
         { x: 24, y: 24, w: 236, h: 250, label: "RECEPTION", color: "rgba(30, 41, 59, 0.55)" },
         { x: 24, y: 274, w: 236, h: 281, label: "WEST CORRIDOR", color: "rgba(15, 23, 42, 0.35)" },
@@ -100,8 +100,8 @@
       timeLimit: 75,
       playerStart: { x: 100, y: 110 },
       exits: [
-        { x: 36, y: 46, w: 68, h: 110 },
-        { x: 1176, y: 560, w: 68, h: 110 },
+        { x: 36, y: 46, w: 68, h: 110, status: "AVAILABLE", evacuatedCount: 0 },
+        { x: 1176, y: 560, w: 68, h: 110, status: "BLOCKED", evacuatedCount: 0 },
       ],
       rooms: [
         { x: 24, y: 24, w: 216, h: 220, label: "NORTH STAIRWELL", color: "rgba(30, 41, 59, 0.5)" },
@@ -258,6 +258,7 @@
   let player = null;
   let civilians = [];
   let levelData = null;
+  let evacuatedIds = new Set();
 
   // Input Handling
   window.addEventListener("keydown", (e) => {
@@ -318,6 +319,11 @@
 
   function loadLevel(index) {
     levelData = LEVELS[index];
+    levelData.exits.forEach((ex, i) => {
+      ex.evacuatedCount = 0;
+      ex.status = index === 1 && i === 1 ? "BLOCKED" : "AVAILABLE";
+    });
+    evacuatedIds = new Set();
     timeRemaining = levelData.timeLimit;
     player = {
       x: levelData.playerStart.x,
@@ -412,6 +418,19 @@
       statRescued.textContent = `${totalSavedAllLevels + savedCount}`;
       btnPrimary.textContent = "RETRY MISSION";
     }
+  }
+
+  function evacuateCivilian(civ, exit) {
+    if (!exit || exit.status !== "AVAILABLE") return false;
+    if (civ.state === "SAVED" || evacuatedIds.has(civ.id)) return false;
+
+    evacuatedIds.add(civ.id);
+    civ.state = "SAVED";
+    civ.selected = false;
+    civ.waypoints = [];
+    exit.evacuatedCount += 1;
+    score += 200;
+    return true;
   }
 
   // Collision Helpers
@@ -592,13 +611,12 @@
       }
     }
 
-    // Check EXIT zones for banking civilians
+    // Check EXIT zones for banking escorted civilians
     for (const exit of levelData.exits) {
-      if (circleRectCollide(player.x, player.y, player.r + 4, exit)) {
+      if (exit.status === "AVAILABLE" && circleRectCollide(player.x, player.y, player.r + 4, exit)) {
         if (player.following.length > 0) {
           for (const civ of player.following) {
-            civ.state = "SAVED";
-            score += 200;
+            evacuateCivilian(civ, exit);
           }
           player.following = [];
         }
@@ -608,6 +626,9 @@
     // Check Level Complete
     const allSaved = civilians.every((c) => c.state === "SAVED");
     if (allSaved) {
+      levelData.exits.forEach((ex) => {
+        if (ex.status === "AVAILABLE") ex.status = "COMPLETED";
+      });
       const timeBonus = Math.round(timeRemaining * 15);
       score += timeBonus;
       totalSavedAllLevels += civilians.length;
@@ -707,22 +728,55 @@
       }
     }
 
-    // Exits
+    // Exits (AVAILABLE | BLOCKED | COMPLETED)
     for (const exit of levelData.exits) {
-      const pulse = 0.25 + 0.1 * Math.sin(animTime * 4);
-      ctx.fillStyle = `rgba(34, 197, 94, ${pulse})`;
-      ctx.fillRect(exit.x, exit.y, exit.w, exit.h);
-      ctx.strokeStyle = "#22c55e";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(exit.x, exit.y, exit.w, exit.h);
+      const cx = exit.x + exit.w / 2;
+      const cy = exit.y + exit.h / 2;
 
-      ctx.fillStyle = "#86efac";
-      ctx.font = "bold 13px Segoe UI, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("EXIT", exit.x + exit.w / 2, exit.y + exit.h / 2 - 8);
-      ctx.font = "bold 10px Segoe UI, sans-serif";
-      ctx.fillText("SAFE ZONE", exit.x + exit.w / 2, exit.y + exit.h / 2 + 10);
+      if (exit.status === "BLOCKED") {
+        ctx.fillStyle = "rgba(239, 68, 68, 0.2)";
+        ctx.fillRect(exit.x, exit.y, exit.w, exit.h);
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(exit.x, exit.y, exit.w, exit.h);
+
+        ctx.fillStyle = "#fca5a5";
+        ctx.font = "bold 12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("EXIT", cx, cy - 8);
+        ctx.font = "bold 10px Segoe UI, sans-serif";
+        ctx.fillText("BLOCKED", cx, cy + 10);
+      } else if (exit.status === "COMPLETED") {
+        ctx.fillStyle = "rgba(56, 189, 248, 0.24)";
+        ctx.fillRect(exit.x, exit.y, exit.w, exit.h);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(exit.x, exit.y, exit.w, exit.h);
+
+        ctx.fillStyle = "#bae6fd";
+        ctx.font = "bold 12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("EXIT", cx, cy - 8);
+        ctx.font = "bold 10px Segoe UI, sans-serif";
+        ctx.fillText("CLEARED", cx, cy + 10);
+      } else {
+        const pulse = 0.25 + 0.1 * Math.sin(animTime * 4);
+        ctx.fillStyle = `rgba(34, 197, 94, ${pulse})`;
+        ctx.fillRect(exit.x, exit.y, exit.w, exit.h);
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(exit.x, exit.y, exit.w, exit.h);
+
+        ctx.fillStyle = "#86efac";
+        ctx.font = "bold 13px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("EXIT", cx, cy - 9);
+        ctx.font = "bold 10px Segoe UI, sans-serif";
+        ctx.fillText(`OPEN (${exit.evacuatedCount})`, cx, cy + 9);
+      }
     }
 
     // Smoke hazards
