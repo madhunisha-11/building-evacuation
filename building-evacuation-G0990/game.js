@@ -26,6 +26,7 @@
   const overlayStats = document.getElementById("overlay-stats");
   const statScore = document.getElementById("stat-score");
   const statRescued = document.getElementById("stat-rescued");
+  const statHazards = document.getElementById("stat-hazards");
   const btnPrimary = document.getElementById("btn-primary");
   const btnSecondary = document.getElementById("btn-secondary");
 
@@ -405,6 +406,7 @@
     btnSecondary.classList.remove("hidden");
 
     const savedCount = civilians ? civilians.filter((c) => c.state === "SAVED").length : 0;
+    if (statHazards) statHazards.textContent = `${hazardEncounters}`;
 
     if (mode === "LEVEL_COMPLETE") {
       overlayTag.textContent = `SECTOR ${levelData.id} CLEARED`;
