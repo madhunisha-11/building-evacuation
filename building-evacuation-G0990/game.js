@@ -43,6 +43,21 @@
       timeLimit: 60,
       playerStart: { x: 110, y: 610 },
       exits: [{ x: 40, y: 555, w: 70, h: 115 }],
+      rooms: [
+        { x: 24, y: 24, w: 236, h: 250, label: "RECEPTION", color: "rgba(30, 41, 59, 0.55)" },
+        { x: 24, y: 274, w: 236, h: 281, label: "WEST CORRIDOR", color: "rgba(15, 23, 42, 0.35)" },
+        { x: 284, y: 24, w: 236, h: 250, label: "CONFERENCE", color: "rgba(30, 41, 59, 0.55)" },
+        { x: 544, y: 184, w: 346, h: 256, label: "OPEN OFFICE", color: "rgba(30, 41, 59, 0.45)" },
+        { x: 914, y: 24, w: 342, h: 236, label: "EXEC SUITE", color: "rgba(30, 41, 59, 0.55)" },
+        { x: 760, y: 464, w: 496, h: 232, label: "SOUTH WING", color: "rgba(30, 41, 59, 0.5)" },
+      ],
+      doors: [
+        { x: 260, y: 274, w: 24, h: 106, orientation: "vertical" },
+        { x: 260, y: 560, w: 24, h: 136, orientation: "vertical" },
+        { x: 520, y: 24, w: 24, h: 136, orientation: "vertical" },
+        { x: 520, y: 520, w: 24, h: 176, orientation: "vertical" },
+        { x: 890, y: 324, w: 24, h: 116, orientation: "vertical" },
+      ],
       walls: [
         // Outer perimeter
         { x: 0, y: 0, w: 1280, h: 24 },
@@ -81,6 +96,22 @@
       exits: [
         { x: 36, y: 46, w: 68, h: 110 },
         { x: 1176, y: 560, w: 68, h: 110 },
+      ],
+      rooms: [
+        { x: 24, y: 24, w: 216, h: 220, label: "NORTH STAIRWELL", color: "rgba(30, 41, 59, 0.5)" },
+        { x: 24, y: 340, w: 216, h: 356, label: "STORAGE BAY", color: "rgba(30, 41, 59, 0.55)" },
+        { x: 264, y: 24, w: 196, h: 220, label: "BIO LAB A", color: "rgba(30, 41, 59, 0.55)" },
+        { x: 484, y: 164, w: 216, h: 256, label: "SERVER CORE", color: "rgba(30, 41, 59, 0.6)" },
+        { x: 724, y: 24, w: 236, h: 256, label: "CONTROL ROOM", color: "rgba(30, 41, 59, 0.55)" },
+        { x: 984, y: 24, w: 272, h: 260, label: "DATA VAULT", color: "rgba(30, 41, 59, 0.55)" },
+        { x: 984, y: 420, w: 272, h: 276, label: "SOUTH EXIT HALL", color: "rgba(15, 23, 42, 0.35)" },
+      ],
+      doors: [
+        { x: 240, y: 244, w: 24, h: 96, orientation: "vertical" },
+        { x: 460, y: 24, w: 24, h: 116, orientation: "vertical" },
+        { x: 460, y: 420, w: 24, h: 136, orientation: "vertical" },
+        { x: 700, y: 164, w: 24, h: 116, orientation: "vertical" },
+        { x: 960, y: 284, w: 24, h: 136, orientation: "vertical" },
       ],
       walls: [
         // Outer perimeter
@@ -467,6 +498,37 @@
       return;
     }
 
+    // Rooms & Corridors
+    if (levelData.rooms) {
+      for (const room of levelData.rooms) {
+        ctx.fillStyle = room.color;
+        ctx.fillRect(room.x, room.y, room.w, room.h);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(room.x, room.y, room.w, room.h);
+
+        ctx.fillStyle = "rgba(148, 163, 184, 0.28)";
+        ctx.font = "bold 11px Segoe UI, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(room.label, room.x + 10, room.y + 8);
+      }
+    }
+
+    // Doors / Open Pathways
+    if (levelData.doors) {
+      for (const door of levelData.doors) {
+        ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
+        ctx.fillRect(door.x, door.y, door.w, door.h);
+
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(door.x + 2, door.y + 2, door.w - 4, door.h - 4);
+        ctx.setLineDash([]);
+      }
+    }
+
     // Exits
     for (const exit of levelData.exits) {
       const pulse = 0.25 + 0.1 * Math.sin(animTime * 4);
@@ -477,10 +539,12 @@
       ctx.strokeRect(exit.x, exit.y, exit.w, exit.h);
 
       ctx.fillStyle = "#86efac";
-      ctx.font = "bold 14px Segoe UI, sans-serif";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("EXIT", exit.x + exit.w / 2, exit.y + exit.h / 2);
+      ctx.fillText("EXIT", exit.x + exit.w / 2, exit.y + exit.h / 2 - 8);
+      ctx.font = "bold 10px Segoe UI, sans-serif";
+      ctx.fillText("SAFE ZONE", exit.x + exit.w / 2, exit.y + exit.h / 2 + 10);
     }
 
     // Smoke hazards
