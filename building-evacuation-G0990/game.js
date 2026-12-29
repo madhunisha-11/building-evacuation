@@ -264,6 +264,7 @@
   let evacuatedIds = new Set();
   let hazardEncounters = 0;
   let routeWarningTimer = 0;
+  let floatingTexts = [];
 
   // Input Handling
   window.addEventListener("keydown", (e) => {
@@ -340,6 +341,7 @@
     evacuatedIds = new Set();
     hazardEncounters = 0;
     routeWarningTimer = 0;
+    floatingTexts = [];
     timeRemaining = levelData.timeLimit;
     player = {
       x: levelData.playerStart.x,
@@ -449,6 +451,12 @@
     civ.waypoints = [];
     exit.evacuatedCount += 1;
     score += 200;
+    floatingTexts.push({
+      x: exit.x + exit.w / 2,
+      y: exit.y + exit.h / 2 - 12,
+      text: "+200 SAVED!",
+      life: 1.1,
+    });
     return true;
   }
 
@@ -501,6 +509,13 @@
     if (player.invulnTimer > 0) player.invulnTimer -= dt;
     if (shakeTimer > 0) shakeTimer -= dt;
     if (routeWarningTimer > 0) routeWarningTimer -= dt;
+
+    // Update floating rescue texts
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      floatingTexts[i].y -= 28 * dt;
+      floatingTexts[i].life -= dt;
+      if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+    }
 
     // Expand hazards gradually across connected areas
     for (const h of levelData.hazards) {
@@ -750,6 +765,26 @@
       ctx.strokeRect(rx, ry, rw, rh);
     }
 
+    // Floating rescue popups
+    for (const ft of floatingTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "bold 14px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+
+    // Subtle emergency beacon vignette
+    if (gameState === "PLAYING") {
+      const alarmAlpha =
+        (timeRemaining <= 12 ? 0.16 : 0.06) * (0.5 + 0.5 * Math.sin(animTime * 5));
+      ctx.fillStyle = `rgba(239, 68, 68, ${alarmAlpha})`;
+      ctx.fillRect(0, 0, WIDTH, 14);
+      ctx.fillRect(0, HEIGHT - 14, WIDTH, 14);
+    }
+
     // Dynamic Route Warning Banner
     if (routeWarningTimer > 0 && gameState === "PLAYING") {
       ctx.save();
@@ -989,6 +1024,26 @@
       ctx.strokeRect(rx, ry, rw, rh);
     }
 
+    // Floating rescue popups
+    for (const ft of floatingTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "bold 14px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+
+    // Subtle emergency beacon vignette
+    if (gameState === "PLAYING") {
+      const alarmAlpha =
+        (timeRemaining <= 12 ? 0.16 : 0.06) * (0.5 + 0.5 * Math.sin(animTime * 5));
+      ctx.fillStyle = `rgba(239, 68, 68, ${alarmAlpha})`;
+      ctx.fillRect(0, 0, WIDTH, 14);
+      ctx.fillRect(0, HEIGHT - 14, WIDTH, 14);
+    }
+
     // Dynamic Route Warning Banner
     if (routeWarningTimer > 0 && gameState === "PLAYING") {
       ctx.save();
@@ -1135,6 +1190,26 @@
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(rx, ry, rw, rh);
+    }
+
+    // Floating rescue popups
+    for (const ft of floatingTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "bold 14px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+
+    // Subtle emergency beacon vignette
+    if (gameState === "PLAYING") {
+      const alarmAlpha =
+        (timeRemaining <= 12 ? 0.16 : 0.06) * (0.5 + 0.5 * Math.sin(animTime * 5));
+      ctx.fillStyle = `rgba(239, 68, 68, ${alarmAlpha})`;
+      ctx.fillRect(0, 0, WIDTH, 14);
+      ctx.fillRect(0, HEIGHT - 14, WIDTH, 14);
     }
 
     // Dynamic Route Warning Banner
